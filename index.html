@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#1b46c9"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Хөг"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Хөг тоглуулагч</title>
+<meta name="claude:search" content="A retro-styled music player in Mongolian that plays audio files from the viewer's own device and YouTube or SoundCloud links. It has a playlist with search and reordering, a 10-band equalizer with presets, three visualizers and four color skins. Also known as an MP3 player or a Winamp-like desktop audio player.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--body:#1b46c9;--deep:#12319a;--key:#fff;--keyink:#12256b;--ink:#fff;--dim:#cbd7ff;--hot:#ff6b4a;--glass:#0a1440;--lit:#9fe4ff}
+:root[data-skin=gobi]{color-scheme:light;--body:#f2a03d;--deep:#dd8420;--key:#fff6e6;--keyink:#46210a;--ink:#351805;--dim:#54290c;--hot:#a81e3c;--glass:#3a1420;--lit:#ffd08a}
+:root[data-skin=night]{--body:#17131f;--deep:#282136;--key:#3b3150;--keyink:#fff;--ink:#f6f0ff;--dim:#b9adcf;--hot:#ff4f9a;--glass:#08060d;--lit:#ff9fd0}
+:root[data-skin=tape]{color-scheme:light;--body:#ffc9cf;--deep:#f7a9b4;--key:#fff;--keyink:#5a1030;--ink:#430a24;--dim:#6b2440;--hot:#c4123f;--glass:#4a0f2c;--lit:#ffe1a8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--body);color:var(--ink);font:16px/1.45 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Unbounded,"Golos Text",sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:20px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;min-height:44px;min-width:44px;border-radius:12px;background:var(--key);color:var(--keyink);padding:0 14px;font-weight:600;box-shadow:0 3px 0 var(--deep)}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--deep)}
+button[aria-pressed=true]{background:var(--hot);color:#fff}
+[data-skin=night] button[aria-pressed=true],:root:not([data-skin]) button[aria-pressed=true]{color:#1a0710}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+svg{width:22px;height:22px;fill:currentColor;display:block;margin:auto}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-tab="play">
+<style>
+main{max-width:1180px;margin:auto;padding:18px max(16px,3vw) 40px;display:grid;gap:22px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:34px}
+#skins{display:flex;gap:2px}
+#skins button{background:none;box-shadow:none;padding:0;width:44px}
+#skins i{display:block;width:28px;height:28px;margin:auto;border-radius:50%;border:3px solid var(--ink)}
+#skins [aria-pressed=true] i{outline:3px solid var(--hot);outline-offset:2px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:36px}header{grid-column:1/-1}}
+.glass{position:relative;background:var(--glass);color:#fff;border-radius:22px;overflow:hidden;height:clamp(270px,44vh,380px);box-shadow:inset 0 4px 14px #0009,0 0 0 6px var(--deep)}
+.glass canvas{position:absolute;inset:0;width:100%;height:100%}
+.meta{position:absolute;inset:16px 18px auto;display:flex;gap:14px;justify-content:space-between;align-items:start}
+#title{font:700 19px/1.2 Unbounded,"Golos Text",sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#artist{color:var(--lit);margin-top:4px}
+#time{font:700 26px/1 Unbounded,sans-serif;font-variant-numeric:tabular-nums;background:none;color:var(--lit);box-shadow:none;padding:0;min-height:44px;margin-top:-10px;flex:none}
+#viz{position:absolute;right:12px;bottom:12px;background:#0008;color:#fff;box-shadow:none}
+.ext{display:none}
+nav{display:none}
+#sw{display:flex;justify-content:space-between;gap:14px;align-items:center;margin-top:22px}#sw p{margin:0}#sw small{display:block;color:var(--dim);font-size:14px}
+#inst{padding:0 12px}
+@media(max-width:899px){
+ body{-webkit-tap-highlight-color:transparent}
+ main{padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));gap:16px}
+ nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:fixed;z-index:4;left:0;right:0;bottom:0;background:var(--deep);padding:8px 12px calc(8px + env(safe-area-inset-bottom));gap:8px}
+ nav button{background:none;box-shadow:none;color:var(--ink);padding:0 4px;font-size:15px;min-height:50px}
+ nav button[aria-pressed=true]{background:var(--key)!important;color:var(--keyink)!important}
+ #toast{bottom:calc(82px + env(safe-area-inset-bottom))}
+ ol{max-height:none}
+ body[data-tab=play] .eq,body[data-tab=play] .list,body[data-tab=eq] .list,body[data-tab=eq] .knobs,body[data-tab=list] .knobs,body[data-tab=list] .eq{display:none}
+ body:not([data-tab=play]) .glass:not(.on){height:128px}body:not([data-tab=play]) #viz{display:none}
+ body:not([data-tab=play]) .glass.on .ext{height:200px}
+ .keys{margin-bottom:10px}.f{height:190px}.eq{margin-top:12px}
+}
+.glass.on{height:auto}.glass.on canvas,.glass.on #viz{display:none}.glass.on .meta{position:static;padding:16px 18px 10px}
+.glass.on .ext{display:block;height:clamp(210px,38vh,340px)}.ext iframe,.ext>div{display:block;width:100%;height:100%;border:0}
+#extnote{color:var(--dim);font-size:14px;margin:12px 0 0}
+#lf{display:flex;gap:8px;margin-bottom:8px}#link{flex:1;min-height:44px;border:0;border-radius:12px;background:var(--deep);color:var(--ink);padding:0 12px}#link::placeholder{color:var(--dim);opacity:1}
+</style>
+<main>
+<header><h1>Хөг</h1><button id="inst" hidden style="margin-left:auto">Суулгах</button><div id="skins" role="group" aria-label="Өнгө"></div></header>
+<section aria-label="Тоглуулагч">
+<div class="glass"><canvas id="cv" aria-hidden="true"></canvas>
+<div class="meta"><div><div id="title">Дуу сонгоно уу</div><div id="artist"></div></div><button id="time" aria-label="Өнгөрсөн эсвэл үлдсэн хугацаа">0:00</button></div>
+<div class="ext" id="ytw" hidden><div id="yt"></div></div><div class="ext" id="scw" hidden></div>
+<button id="viz">Багана</button></div>
+<p id="extnote" hidden>Энэ дуунд эквалайзер, баланс, визуалчлал үйлчлэхгүй.</p>
+<style>
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;background:none;margin:0;cursor:pointer;--p:0%}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--hot) var(--p),var(--deep) var(--p))}
+input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--hot) var(--p),var(--deep) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-8px;border-radius:50%;background:var(--key);border:0;box-shadow:0 2px 5px #0007}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--key);border:0;box-shadow:0 2px 5px #0007}
+.keys{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 14px}
+.keys button{width:54px;height:54px;padding:0;border-radius:50%}
+.keys #play{width:78px;height:78px;background:var(--hot);color:#fff}
+[data-skin=night] #play,:root:not([data-skin]) #play{color:#1a0710}
+#play svg{width:34px;height:34px}
+.knobs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.knobs label{font-size:14px;color:var(--dim)}
+.knobs output{float:right;color:var(--ink);font-weight:600}
+</style>
+<div style="margin-top:14px"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Дууны байрлал"></div>
+<div class="keys">
+<button id="shuf" aria-label="Холих" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M17 3l5 4-5 4V8.500h-2.500L7.500 18H2v-3h4l7-9.500h4zM2 5.500h5.500l2.200 3-1.900 2.500L6 8.500H2zM12.500 15l1.900-2.500 1.600 2.500h1v-2.500l5 4-5 4V18h-2.500z"/></svg></button>
+<button id="prev" aria-label="Өмнөх"><svg viewBox="0 0 24 24"><path d="M5 4h3v16H5zM20 4v16L9 12z"/></svg></button>
+<button id="play" aria-label="Тоглуулах"></button>
+<button id="next" aria-label="Дараах"><svg viewBox="0 0 24 24"><path d="M16 4h3v16h-3zM4 4l11 8L4 20z"/></svg></button>
+<button id="rep" aria-label="Давтах" aria-pressed="false"></button>
+</div>
+<div class="knobs">
+<label>Дуу <output id="volo"></output><input type="range" id="vol" min="0" max="100"></label>
+<label>Баланс <output id="balo"></output><input type="range" id="bal" min="-100" max="100" step="5"></label>
+<label>Хурд <output id="rateo"></output><input type="range" id="rate" min="50" max="200" step="5"></label>
+</div>
+<style>
+.eq{margin-top:24px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
+select,#q{min-height:44px;border:0;border-radius:12px;background:var(--deep);color:var(--ink);padding:0 12px}
+#bands{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));margin-top:14px;text-align:center;font-size:13px;color:var(--dim)}
+.f{height:150px;position:relative;touch-action:none;cursor:ns-resize;margin-bottom:6px;border-radius:8px}
+.f::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:8px;margin-left:-4px;border-radius:4px;background:var(--deep)}
+.f::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:2px;margin-left:-7px;background:var(--dim)}
+.f i{position:absolute;z-index:1;left:50%;top:calc((1 - var(--v))*(100% - 20px));width:min(26px,90%);height:20px;transform:translateX(-50%);border-radius:6px;background:linear-gradient(var(--hot),var(--hot)) center/60% 3px no-repeat var(--key);box-shadow:0 2px 4px #0007}
+#bands>div:first-child{border-right:2px solid var(--deep);color:var(--ink)}
+</style>
+<div class="eq"><div class="bar"><h2>Эквалайзер</h2><div style="display:flex;gap:8px"><select id="preset" aria-label="Бэлэн тохиргоо"></select><button id="eqon" aria-pressed="true">Асаалттай</button></div></div>
+<div id="bands"></div>
+<div id="sw"><p>Дэлгэц унтарсан ч тоглох<small>Өөрийн файлд үйлчилнэ. Энэ үед эквалайзер, баланс, визуалчлал ажиллахгүй.</small></p><button id="bg" aria-pressed="false">Унтраалттай</button></div></div>
+</section>
+<style>
+.list{align-self:start}
+.list .bar{margin-bottom:12px}
+#q{width:100%;margin-bottom:8px}
+#q::placeholder{color:var(--dim);opacity:1}
+ol{list-style:none;margin:0;padding:0;max-height:620px;overflow:auto}
+li{display:flex;align-items:center;border-radius:12px}
+li.on{background:var(--deep)}
+li button{background:none;box-shadow:none;color:inherit;padding:0}
+li .t{flex:1;text-align:left;padding:9px 10px;font-weight:500}
+li .t b,li .t span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li .t b{font-weight:600}
+li .t span{font-size:14px;color:var(--dim);font-weight:400}
+li .m{flex:none;width:44px}
+li svg{width:18px;height:18px}
+#sum,#hint{color:var(--dim);font-size:14px;margin:10px 0 0}
+#toast{position:fixed;left:16px;right:16px;bottom:18px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--glass);color:#fff;border-radius:14px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;min-height:52px;box-shadow:0 6px 24px #0008;z-index:5}
+#drop{position:fixed;inset:12px;border:4px dashed var(--ink);border-radius:24px;background:var(--body);display:grid;place-items:center;font:700 26px Unbounded,sans-serif;z-index:9;opacity:.94}
+</style>
+<section class="list" aria-label="Жагсаалт">
+<div class="bar"><h2>Жагсаалт</h2><div style="display:flex;gap:8px"><button id="clear">Цэвэрлэх</button><button id="add" style="background:var(--ink);color:var(--body)">Дуу нэмэх</button></div></div>
+<input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.flac,.m4a,.aac,.opus" multiple hidden>
+<form id="lf"><input id="link" type="text" inputmode="url" placeholder="YouTube, SoundCloud холбоос" aria-label="YouTube, SoundCloud холбоос" autocomplete="off"><button>Нэмэх</button></form>
+<input type="search" id="q" placeholder="Жагсаалтаас хайх" aria-label="Жагсаалтаас хайх" autocomplete="off">
+<ol id="ol"></ol>
+<p id="sum"></p>
+<p id="hint">Файлууд зөвхөн энэ төхөөрөмжийн хөтөч дотор хадгалагдана. «Жишээ» гэсэн аяыг тоглуулагч өөрөө үүсгэдэг. Гар: зай — тоглуулах, ← → — 5 секунд, ↑ ↓ — дууны хэмжээ, N/P — дараах/өмнөх.</p>
+</section>
+</main>
+<nav aria-label="Хэсэг"><button data-t="play">Тоглуулагч</button><button data-t="list">Жагсаалт</button><button data-t="eq">Эквалайзер</button></nav>
+<div id="toast" role="status" hidden><span></span><button hidden>Буцаах</button></div>
+<div id="drop" hidden>Дуугаа энд тавина уу</div>
+<script>
+{
+const $=i=>document.getElementById(i),root=document.documentElement;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fmt=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const ic=p=>`<svg viewBox="0 0 24 24"><path d="${p}"/></svg>`;
+const PLAY=ic('M6 3l15 9-15 9z'),PAUSE=ic('M5 4h5v16H5zM14 4h5v16h-5z');
+const LOOP='M7 6h10V3l5 4.500-5 4.500V9H8v4H5V8q0-2 2-2zM17 18H7v3l-5-4.500L7 12v3h9v-4h3v5q0 2-2 2z';
+const SKINS=[['sky','Хөх тэнгэр','#1b46c9'],['gobi','Говь','#f2a03d'],['night','Шөнө','#17131f'],['tape','Кассет','#ffc9cf']];
+const VIZ=['Багана','Долгион','Нар'];
+const HZ=[31,62,125,250,500,1000,2000,4000,8000,16000];
+const PRE={'Тэгш':[0,0,0,0,0,0,0,0,0,0],'Басс':[7,6,5,3,1,0,0,0,0,0],'Рок':[5,4,2,-1,-2,0,2,4,5,5],'Поп':[-1,1,3,4,3,1,0,-1,-1,-1],'Хоолой':[-4,-3,-1,1,3,5,5,3,1,0],'Жазз':[3,2,1,2,-1,-1,0,1,2,3],'Сонгодог':[4,3,2,1,0,0,0,2,3,4],'Электрон':[6,5,1,0,-2,1,0,2,5,6],'Чихэвч':[3,4,2,0,-1,0,1,3,4,3]};
+const DEMO=[{id:'demo1',name:'Талын салхи',artist:'Жишээ',dur:32},{id:'demo2',name:'Шөнийн хот',artist:'Жишээ',dur:32}];
+let S={list:DEMO.slice(),cur:'demo1',vol:80,bal:0,rate:100,shuf:false,rep:1,eq:PRE['Тэгш'].slice(),pre:0,preset:'Тэгш',eqon:true,skin:'sky',bg:false,viz:0,left:false};
+try{const o=JSON.parse(localStorage.getItem('hog.v1'));if(o&&Array.isArray(o.list))S={...S,...o}}catch(e){}
+const save=()=>{try{localStorage.setItem('hog.v1',JSON.stringify(S))}catch(e){}};
+
+/* files kept in this browser */
+const blobs=new Map();
+const dbp=new Promise(r=>{try{const q=indexedDB.open('hog',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+const store=async(fn,mode='readwrite')=>{const d=await dbp;if(!d)return null;return new Promise(r=>{try{const t=d.transaction('f',mode),q=fn(t.objectStore('f'));t.oncomplete=()=>r(q&&q.result);t.onerror=t.onabort=()=>r(null)}catch(e){r(null)}})};
+
+/* sample tunes, synthesised here */
+const synth=n=>{
+ const sr=22050,N=sr*32,o=new Float32Array(N),sc=n?[0,3,5,7,10]:[0,2,4,7,9],base=n?110:146.83;
+ let seed=n?77:12;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const hz=d=>base*2**((sc[((d%5)+5)%5]+12*Math.floor(d/5))/12);
+ const pluck=(t,f,g,len)=>{const p=Math.round(sr/f),b=new Float32Array(p).map(()=>rnd()*2-1);let k=0,s=Math.round(t*sr);for(let i=0;i<len*sr&&s+i<N;i++){const v=b[k],j=(k+1)%p;b[k]=(v+b[j])*.498;k=j;o[s+i]+=v*g}};
+ const tone=(t,f,g,len)=>{const s=Math.round(t*sr),L=len*sr;for(let i=0;i<L&&s+i<N;i++){const e=Math.min(1,i/2500,(L-i)/4000),x=2*Math.PI*f*i/sr+.35*Math.sin(i/sr*32);o[s+i]+=g*e*(Math.sin(x)+.4*Math.sin(2*x)+.22*Math.sin(3*x))}};
+ const st=n?.25:.3333;let d=5;
+ const roots=[0,0,3,2];
+ for(let i=0;i*st<30;i++){const bar=Math.floor(i/8),r=roots[bar%4];
+  if(rnd()<.72||i%4===0){d=clamp(d+Math.round(rnd()*4-2),3,12);pluck(i*st,hz(d),.3,1.6)}
+  if(i%8===0){tone(i*st,hz(r)/ (n?1:1),.11,8*st);pluck(i*st,hz(r),.4,2)}
+  if(n){const s=Math.round(i*st*sr);if(i%4===0)for(let k=0;k<sr*.2;k++)if(s+k<N)o[s+k]+=.6*Math.sin(2*Math.PI*(45*k/sr+4*(1-Math.exp(-k/500))))*Math.exp(-k/1300);
+   for(let k=0;k<900;k++)if(s+k<N)o[s+k]+=(i%4===2?.16:.05)*(rnd()*2-1)*Math.exp(-k/220)}
+ }
+ let mx=0;for(const v of o)mx=Math.max(mx,Math.abs(v));
+ const b=new DataView(new ArrayBuffer(44+N*2)),w=(p,s)=>[...s].forEach((c,i)=>b.setUint8(p+i,c.charCodeAt(0)));
+ w(0,'RIFF');b.setUint32(4,36+N*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,sr,true);b.setUint32(28,sr*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,N*2,true);
+ for(let i=0;i<N;i++)b.setInt16(44+i*2,o[i]/mx*26000*Math.min(1,(N-i)/(sr*2)),true);
+ return new Blob([b.buffer],{type:'audio/wav'})};
+
+/* title and artist from ID3v2 */
+const tags=async f=>{const r={};try{
+ const u=new Uint8Array(await f.slice(0,524288).arrayBuffer());if(u[0]!==73||u[1]!==68||u[2]!==51||u[3]<3)return r;
+ const ss=p=>u[p]<<21|u[p+1]<<14|u[p+2]<<7|u[p+3],end=Math.min(u.length,10+ss(6));let p=10;if(u[5]&64)p+=u[3]===4?ss(10):4+(u[10]<<24|u[11]<<16|u[12]<<8|u[13]);
+ while(p+10<end&&u[p]){const id=String.fromCharCode(...u.slice(p,p+4)),n=u[3]===4?ss(p+4):(u[p+4]<<24|u[p+5]<<16|u[p+6]<<8|u[p+7])>>>0;if(!n)break;
+  if((id==='TIT2'||id==='TPE1')&&p+10+n<=end){const e=u[p+10],b=u.slice(p+11,p+10+n);
+   const enc=e===1?(b[0]===254?'utf-16be':'utf-16le'):e===2?'utf-16be':e===3?'utf-8':b.some(x=>x>191)?'windows-1251':'latin1';
+   const s=new TextDecoder(enc).decode(b).replace(/\uFEFF/g,'').split('\0')[0].trim();if(s)r[id==='TIT2'?'name':'artist']=s}
+  p+=10+n}}catch(e){}return r};
+const length=f=>new Promise(r=>{const a=new Audio(),u=URL.createObjectURL(f);let done=v=>{done=()=>{};URL.revokeObjectURL(u);r(isFinite(v)?v:0)};a.preload='metadata';a.onloadedmetadata=()=>done(a.duration);a.onerror=()=>done(0);setTimeout(()=>done(0),4000);a.src=u});
+
+/* sound chain */
+let au,linked=null;const fresh=()=>{const a=new Audio();a.preload='auto';a.preservesPitch=true;return a};au=fresh();
+let mode='file',yt=null,ytOk=false,sc=null,scOk=false,x={paused:true,t:0,d:0,want:false,id:null};
+const el={
+ get paused(){return mode==='file'?au.paused:x.paused},
+ get currentTime(){return mode==='file'?au.currentTime:x.t},
+ set currentTime(v){if(mode==='file'){au.currentTime=v;return}x.t=v;if(mode==='yt'&&ytOk)yt.seekTo(v,true);if(mode==='sc'&&scOk)sc.seekTo(v*1000);el.ontimeupdate()},
+ get duration(){return mode==='file'?au.duration:x.d},
+ set playbackRate(v){au.playbackRate=v;if(mode==='yt'&&ytOk)yt.setPlaybackRate(v)},set defaultPlaybackRate(v){au.defaultPlaybackRate=v},
+ get src(){return mode==='file'?au.getAttribute('src'):mode},set src(v){au.src=v},
+ getAttribute(){return el.src},
+ removeAttribute(){close();au.removeAttribute('src')},load(){au.load()},
+ play(){if(mode==='file')return au.play();x.want=true;if(mode==='yt'&&ytOk)yt.playVideo();if(mode==='sc'&&scOk)sc.play();return Promise.resolve()},
+ pause(){if(mode==='file')return au.pause();x.want=false;if(mode==='yt'&&ytOk)yt.pauseVideo();if(mode==='sc'&&scOk)sc.pause();setP(true)}
+};
+const wire=a=>{for(const k of['ended','error','play','pause','timeupdate','loadedmetadata'])a['on'+k]=()=>{if(mode==='file'&&a===au)el['on'+k]()}};wire(au);
+const setP=p=>{if(x.paused!==p){x.paused=p;el.onplay()}};
+const show=()=>{$('ytw').hidden=mode!=='yt';$('scw').hidden=mode!=='sc';$('extnote').hidden=mode==='file';$('ytw').parentNode.classList.toggle('on',mode!=='file')};
+const hush=()=>{if(mode==='yt'&&ytOk)yt.stopVideo();if(mode==='sc'&&scOk)sc.pause()};
+const close=()=>{hush();mode='file';x={paused:true,t:0,d:0,want:false,id:null};show()};
+const libs={};const lib=u=>libs[u]||=new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>{delete libs[u];no()};document.head.append(e)});
+const info=(name,artist,d)=>{const s=S.list.find(v=>v.id===x.id);if(!s)return;let c=0;if(name&&(s.name!==name||s.artist!==artist)){s.name=name;s.artist=artist||'';c=1}if(d&&Math.abs((s.dur||0)-d)>1){s.dur=d;c=1}if(c){save();head();list()}};
+const YE={2:'YouTube холбоос буруу байна.',100:'Видео устсан эсвэл хаалттай байна.',101:'Эзэмшигч нь өөр сайт дээр тоглуулахыг хориглосон видео байна.',150:'Эзэмшигч нь өөр сайт дээр тоглуулахыг хориглосон видео байна.',153:'YouTube-ийг тоглуулахын тулд энэ хуудсыг вэб хаягаас (http) нээнэ үү.'};
+const ytSync=()=>{x.d=yt.getDuration()||x.d;x.t=yt.getCurrentTime()||0;const v=yt.getVideoData?.();if(v&&v.video_id===x.ref)info(v.title,v.author,x.d)};
+const openYT=async(s,my)=>{
+ const cue=()=>{yt[x.want?'loadVideoById':'cueVideoById'](x.ref);yt.setPlaybackRate(S.rate/100);yt.setVolume(S.vol)};
+ if(ytOk)return cue();if(yt)return;
+ if(!window.YT?.Player){const rdy=new Promise(r=>window.onYouTubeIframeAPIReady=r);await lib('https://www.youtube.com/iframe_api');await rdy}
+ if(yt||mode!=='yt')return;
+ yt=new YT.Player('yt',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,...(location.protocol==='file:'?{}:{origin:location.origin})},events:{
+  onReady:()=>{ytOk=true;if(mode==='yt')cue()},
+  onStateChange:e=>{if(mode!=='yt')return;ytSync();if(e.data===1)setP(false);else if(e.data===2||e.data===5)setP(true);else if(e.data===0){setP(true);el.onended()}},
+  onError:e=>{if(mode==='yt'){setP(true);toast(YE[e.data]||'YouTube видеог тоглуулж чадсангүй.')}}}})};
+const openSC=async s=>{
+ await lib('https://w.soundcloud.com/player/api.js');if(mode!=='sc')return;
+ const meta=()=>sc.getCurrentSound(c=>{if(mode==='sc'&&c&&x.ok){x.d=c.duration/1000;info(c.title,c.user?.username,x.d);el.ontimeupdate()}});
+ const ready=ref=>{if(mode!=='sc'||x.ref!==ref)return;x.ok=true;sc.setVolume(S.vol);meta();if(x.want)sc.play()};
+ if(sc){if(scOk){const ref=x.ref;sc.load(ref,{auto_play:false,callback:()=>ready(ref)})}return}
+ const f=document.createElement('iframe');f.allow='autoplay';f.title='SoundCloud';let first=x.ref;f.src='https://w.soundcloud.com/player/?visual=true&url='+encodeURIComponent(first);$('scw').append(f);sc=SC.Widget(f);const E=SC.Widget.Events;
+ sc.bind(E.READY,()=>{if(scOk)return;scOk=true;if(mode!=='sc')return;if(x.ref===first)ready(first);else openSC()});
+ sc.bind(E.PLAY,()=>{if(mode==='sc'){setP(false);meta()}});sc.bind(E.PAUSE,()=>mode==='sc'&&setP(true));
+ sc.bind(E.PLAY_PROGRESS,e=>{if(mode==='sc'){x.t=e.currentPosition/1000;el.ontimeupdate()}});
+ sc.bind(E.FINISH,()=>{if(mode==='sc'){setP(true);el.onended()}});
+ sc.bind(E.ERROR,()=>{if(mode==='sc'){setP(true);toast('SoundCloud дууг тоглуулж чадсангүй. Хаалттай эсвэл устсан байж магадгүй.')}})};
+const openExt=(s,go)=>{au.pause();if(mode!==s.src)hush();const was=!el.paused;mode=s.src;x={paused:true,t:0,d:s.dur||0,want:!!go,id:s.id,ref:s.ref};show();if(was)el.onpause();
+ (mode==='yt'?openYT(s):openSC(s)).catch(()=>toast((s.src==='yt'?'YouTube':'SoundCloud')+' ачаалсангүй. Интернэт эсвэл зар хориглогчоо шалгана уу.'))};
+setInterval(()=>{if(mode==='yt'&&ytOk&&!x.paused){ytSync();el.ontimeupdate()}},300);
+const parse=t=>{let u;try{u=new URL(/^https?:/i.test(t)?t:'https://'+t)}catch(e){return null}const h=u.hostname.replace(/^(www|m|music)\./,'');
+ if(h==='youtu.be'||h==='youtube.com'||h==='youtube-nocookie.com'){const v=h==='youtu.be'?u.pathname.slice(1).split('/')[0]:u.searchParams.get('v')||(u.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/)||[])[1];
+  return/^[\w-]{11}$/.test(v||'')?{src:'yt',ref:v}:{bad:u.searchParams.get('list')?'YouTube playlist биш, тухайн видеоны холбоосыг оруулна уу.':'YouTube видеоны холбоос биш байна.'}}
+ if(h==='soundcloud.com'||h==='on.soundcloud.com'){const p=u.pathname.split('/').filter(Boolean);if(h==='on.soundcloud.com')return{bad:'Богино холбоос байна. Хөтөч дээр нээгээд soundcloud.com гэсэн бүтэн хаягийг нь хуулна уу.'};
+  if(p.length<2||p[1]==='sets')return{bad:'SoundCloud-ын нэг дууны холбоосыг оруулна уу.'};return{src:'sc',ref:'https://soundcloud.com/'+p.slice(0,3).join('/')}}
+ return{bad:'Зөвхөн YouTube, SoundCloud холбоос дэмжинэ.'}};
+let ac,pre,fil=[],pan,vol,an,url,dragging=false;
+const chain=()=>{if(S.bg||linked===au)return;if(!ac)graph();ac.createMediaElementSource(au).connect(pre);linked=au;apply()};
+const graph=()=>{ac=new (window.AudioContext||window.webkitAudioContext)();
+ pre=ac.createGain();fil=HZ.map((f,i)=>{const b=ac.createBiquadFilter();b.type=i===0?'lowshelf':i===9?'highshelf':'peaking';b.frequency.value=f;b.Q.value=1.1;return b});
+ pan=ac.createStereoPanner();vol=ac.createGain();const lim=ac.createDynamicsCompressor();lim.threshold.value=-3;lim.ratio.value=20;lim.knee.value=0;lim.attack.value=.002;
+ an=ac.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=.8;
+ [pre,...fil,pan,vol,lim,ac.destination].reduce((a,b)=>(a.connect(b),b));pan.connect(an)};
+const apply=()=>{if(mode==='yt'&&ytOk)yt.setVolume(S.vol);if(mode==='sc'&&scOk)sc.setVolume(S.vol);au.volume=S.bg?(S.vol/100)**2:1;if(!ac)return;const t=ac.currentTime,s=(p,v)=>p.setTargetAtTime(v,t,.02);
+ s(pre.gain,S.eqon?10**(S.pre/20):1);fil.forEach((f,i)=>s(f.gain,S.eqon?S.eq[i]:0));s(pan.pan,S.bal/100);s(vol.gain,(S.vol/100)**2)};
+
+let tt;const toast=(m,undo)=>{const t=$('toast'),b=t.querySelector('button');t.firstElementChild.textContent=m;b.hidden=!undo;b.onclick=()=>{undo();t.hidden=true};t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,6000)};
+
+const song=()=>S.list.find(s=>s.id===S.cur);
+const past=[];
+const load=(id,go)=>{const s=S.list.find(x=>x.id===id);if(!s)return;
+ if(s.src){S.cur=id;save();openExt(s,go);head();list();return}
+ if(mode!=='file')close();
+ if(s.id.startsWith('demo')&&!blobs.has(id))blobs.set(id,synth(id==='demo2'?1:0));
+ const b=blobs.get(id);S.cur=id;save();
+ if(!b){el.pause();toast('Файл олдсонгүй. Дахин нэмнэ үү.');head();list();return}
+ if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);el.src=url;el.playbackRate=el.defaultPlaybackRate=S.rate/100;head();list();if(go)start()};
+const start=()=>{if(!S.list.length)return $('file').click();chain();if(!S.bg)ac.resume();if(!el.src)load(song()?S.cur:S.list[0].id);el.play().catch(e=>{if(e.name==='NotAllowedError')toast('Тоглуулах товчийг дарна уу.')})};
+const step=(d,auto)=>{const L=S.list;if(!L.length)return;
+ if(d<0&&el.currentTime>3){el.currentTime=0;return}
+ const go=!el.paused||auto;let i=L.findIndex(s=>s.id===S.cur);
+ if(S.shuf){if(d<0){let p;while(past.length&&!L.some(s=>s.id===p))p=past.pop();if(L.some(s=>s.id===p))return load(p,go);el.currentTime=0;return}
+  if(L.length>1){past.push(S.cur);const o=L.filter(s=>s.id!==S.cur),f=o.filter(s=>!past.slice(-Math.floor(L.length/2)).includes(s.id));const c=f.length?f:o;return load(c[Math.floor(Math.random()*c.length)].id,go)}}
+ i+=d;if(auto&&i>=L.length&&!S.rep){load(L[0].id);return}
+ load(L[(i+L.length)%L.length].id,go)};
+el.onended=()=>{if(S.rep===2){el.currentTime=0;el.play()}else step(1,true)};
+el.onerror=()=>{if(el.getAttribute('src'))toast('Энэ файлыг хөтөч тоглуулж чадахгүй байна.')};
+el.onplay=el.onpause=()=>{$('play').innerHTML=el.paused?PLAY:PAUSE;$('play').setAttribute('aria-label',el.paused?'Тоглуулах':'Түр зогсоох');loop()};
+el.ontimeupdate=el.onloadedmetadata=()=>clock();
+const D=()=>isFinite(el.duration)&&el.duration||song()?.dur||0;
+const clock=()=>{const d=D(),t=el.currentTime;$('time').textContent=S.left?'−'+fmt(d-t):fmt(t);if(!dragging){$('seek').value=d?t/d*1000:0;fill($('seek'))}$('seek').setAttribute('aria-valuetext',fmt(t)+' / '+fmt(d))};
+const fill=e=>e.style.setProperty('--p',(e.value-e.min)/(e.max-e.min)*100+'%');
+const head=()=>{const s=song();$('title').textContent=s?s.name:'Дуу нэмнэ үү';$('artist').textContent=s?.artist||'';clock();
+ if(s&&'mediaSession'in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:s.artist||'Хөг'})};
+if('mediaSession'in navigator)for(const[a,f]of[['play',()=>start()],['pause',()=>el.pause()],['nexttrack',()=>step(1)],['previoustrack',()=>step(-1)]])try{navigator.mediaSession.setActionHandler(a,f)}catch(e){}
+
+/* playlist */
+const list=()=>{const q=$('q').value.trim().toLowerCase(),L=S.list.filter(s=>(s.name+' '+(s.artist||'')).toLowerCase().includes(q));
+ $('ol').innerHTML=L.map(s=>`<li data-id="${esc(s.id)}" class="${s.id===S.cur?'on':''}"><button class="t" ${s.id===S.cur?'aria-current="true"':''}><b>${esc(s.name)}</b><span>${esc([s.artist,s.src?(s.src==='yt'?'YouTube':'SoundCloud'):'',s.dur?fmt(s.dur):''].filter(Boolean).join(', '))}</span></button>${q?'':`<button class="m" data-a="up" aria-label="Дээш зөөх">${ic('M12 6l8 9-2 2-6-6.500L6 17l-2-2z')}</button>`}<button class="m" data-a="del" aria-label="Хасах">${ic('M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z')}</button></li>`).join('')||`<li style="padding:28px 10px">${q?'Ийм дуу олдсонгүй.':'Жагсаалт хоосон байна. «Дуу нэмэх» дээр дарна уу.'}</li>`;
+ $('sum').textContent=S.list.length+' дуу, нийт '+fmt(S.list.reduce((a,s)=>a+(s.dur||0),0))};
+const drop=ids=>{const old=S.list.slice(),cur=S.cur,gone=old.filter(s=>ids.includes(s.id)),i=old.findIndex(s=>s.id===cur);
+ S.list=old.filter(s=>!ids.includes(s.id));const kept=gone.map(s=>[s.id,blobs.get(s.id)]);
+ for(const[id]of kept){blobs.delete(id);store(o=>o.delete(id))}
+ if(ids.includes(cur)){el.pause();el.removeAttribute('src');el.load();if(S.list.length)load(S.list[Math.min(i,S.list.length-1)].id);else S.cur=null}
+ save();head();list();
+ toast(gone.length>1?gone.length+' дуу хаслаа.':'Дууг хаслаа.',()=>{const have=new Set(old.map(s=>s.id));S.list=old.concat(S.list.filter(s=>!have.has(s.id)));for(const[id,b]of kept)if(b){blobs.set(id,b);if(!id.startsWith('demo'))store(o=>o.put(b,id))}if(!S.cur)load(cur);save();head();list()})};
+$('ol').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('li').dataset.id,i=S.list.findIndex(s=>s.id===id);
+ if(b.dataset.a==='del')drop([id]);else if(b.dataset.a==='up'){const[x]=S.list.splice(i,1);S.list.splice(i?i-1:S.list.length,0,x);save();list();[...$('ol').children].find(l=>l.dataset.id===id)?.querySelector('[data-a=up]').focus()}
+ else{if(S.shuf&&S.cur)past.push(S.cur);load(id,true)}};
+$('q').oninput=list;$('clear').onclick=()=>S.list.length&&drop(S.list.map(s=>s.id));
+const addFiles=async fs=>{const ok=[...fs].filter(f=>/^audio\//.test(f.type)||/\.(mp3|wav|ogg|flac|m4a|aac|opus)$/i.test(f.name));if(!ok.length)return toast('Дууны файл сонгоно уу.');
+ toast('Нэмж байна…');navigator.storage?.persist?.().catch(()=>{});let n=0,lost=0;
+ for(const f of ok){const g=await tags(f),dur=await length(f),id='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  blobs.set(id,f);if(await store(o=>o.put(f,id))===null)lost++;
+  S.list.push({id,name:g.name||f.name.replace(/\.[^.]+$/,''),artist:g.artist||'',dur});if(!n++&&(!S.cur||el.paused))load(id);save();list()}
+ toast(lost?n+' дуу нэмлээ. '+lost+' нь хадгалагдаагүй тул дахин нээхэд алга болно.':n+' дуу нэмлээ.')};
+const short=async t=>{if(!/on\.soundcloud\.com\//i.test(t))return t;try{const j=await(await fetch('https://soundcloud.com/oembed?format=json&url='+encodeURIComponent(t))).json();const m=decodeURIComponent(j.html||'').match(/api\.soundcloud\.com\/tracks\/[\w:%]+/);return m?{src:'sc',ref:'https://'+m[0],name:j.title||'SoundCloud'}:t}catch(e){return t}};
+$('lf').onsubmit=async e=>{e?.preventDefault();const V=$('link').value.trim(),U=V.match(/https?:\/\/\S+/g)||V.split(/\s+/).filter(Boolean);if(!U.length)return;let n=0,bad='',first;const T=await Promise.all(U.map(short));
+ for(const t of T){const p=typeof t==='object'?t:parse(t);if(!p||p.bad){bad=p?.bad||'Холбоос буруу байна.';continue}
+  const old=S.list.find(s=>s.src===p.src&&s.ref===p.ref);if(old){first||=old.id;continue}
+  const id='l'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);S.list.push({id,...p,name:p.name?p.name:p.src==='yt'?'YouTube '+p.ref:decodeURIComponent(p.ref.split('/')[4]).replace(/-/g,' '),artist:'',dur:0});first||=id;n++}
+ if(bad)toast(bad);else if(p0()&&T.some(t=>typeof t==='string'&&parse(t).src==='yt'))toast(YE[153]);
+ if(first){$('link').value='';save();list();load(first,true)}};
+const p0=()=>location.protocol==='file:';
+$('add').onclick=()=>$('file').click();$('file').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)addFiles(f)};
+let dc=0;const isF=e=>e.dataTransfer?.types.includes('Files');
+addEventListener('dragenter',e=>{if(isF(e)){dc++;$('drop').hidden=false}});addEventListener('dragleave',e=>{if(isF(e)&&--dc<=0){dc=0;$('drop').hidden=true}});
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();dc=0;$('drop').hidden=true;if(isF(e))addFiles(e.dataTransfer.files)});
+
+/* controls */
+$('play').onclick=()=>el.paused?start():el.pause();$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);
+$('time').onclick=()=>{S.left=!S.left;save();clock()};
+$('seek').oninput=e=>{dragging=true;fill(e.target);const t=e.target.value/1000*D();$('time').textContent=S.left?'−'+fmt(D()-t):fmt(t)};
+$('seek').onchange=e=>{dragging=false;if(!el.getAttribute('src')&&S.cur)load(S.cur);el.currentTime=e.target.value/1000*D()};
+const modes=()=>{$('shuf').setAttribute('aria-pressed',S.shuf);const r=$('rep');r.setAttribute('aria-pressed',S.rep>0);r.setAttribute('aria-label',['Давтахгүй','Бүгдийг давтах','Нэгийг давтах'][S.rep]);r.innerHTML=S.rep===2?`<svg viewBox="0 0 24 24"><path d="${LOOP}" opacity=".45"/><text x="12" y="17" text-anchor="middle" font-size="15" font-weight="700">1</text></svg>`:ic(LOOP);$('viz').textContent=VIZ[S.viz]};
+$('shuf').onclick=()=>{S.shuf=!S.shuf;past.length=0;save();modes();toast(S.shuf?'Холих асаалттай':'Холих унтраалттай')};
+$('rep').onclick=()=>{S.rep=(S.rep+1)%3;save();modes();toast(['Давтахгүй','Бүгдийг давтана','Нэг дууг давтана'][S.rep])};
+$('viz').onclick=()=>{S.viz=(S.viz+1)%3;save();modes();draw()};
+const knobs=()=>{for(const k of['vol','bal','rate']){$(k).value=S[k];fill($(k))}$('volo').textContent=S.vol+'%';$('balo').textContent=S.bal?(S.bal<0?'З ':'Б ')+Math.abs(S.bal):'Төв';$('rateo').textContent=(S.rate/100)+'×'};
+for(const k of['vol','bal','rate']){$(k).oninput=e=>{S[k]=+e.target.value;if(k==='bal'&&Math.abs(S.bal)<10)S.bal=0;if(k==='rate')el.playbackRate=el.defaultPlaybackRate=S.rate/100;knobs();apply();save()};if(k!=='vol')$(k).ondblclick=()=>{S[k]=k==='bal'?0:100;el.playbackRate=S.rate/100;knobs();apply();save()}}
+
+/* equalizer */
+$('bands').innerHTML=['Өсгөлт',...HZ].map((h,i)=>`<div><div class="f" id="b${i}" role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="-12" aria-valuemax="12" aria-label="${i?h+' герц':'Өсгөлт'}"><i></i></div>${i?(h>=1000?h/1000+'k':h):'дБ'}</div>`).join('');
+$('preset').innerHTML=[...Object.keys(PRE),'Өөрийн'].map(p=>`<option>${p}</option>`).join('');
+const eq=()=>{[S.pre,...S.eq].forEach((v,i)=>{const f=$('b'+i);f.style.setProperty('--v',(v+12)/24);f.setAttribute('aria-valuenow',v);f.title=(v>0?'+':'')+v+' дБ'});$('preset').value=S.preset;$('eqon').setAttribute('aria-pressed',S.eqon);$('eqon').textContent=S.eqon?'Асаалттай':'Унтраалттай';$('bands').style.opacity=S.eqon?1:.55;apply();save()};
+const setB=(i,v)=>{v=clamp(Math.round(v),-12,12);if(i)S.eq[i-1]=v,S.preset='Өөрийн';else S.pre=v;eq()};
+for(let i=0;i<11;i++){const f=$('b'+i),mv=e=>{const r=f.getBoundingClientRect(),v=12-(e.clientY-r.top-10)/(r.height-20)*24;setB(i,Math.abs(v)<.9?0:v)};
+ f.onpointerdown=e=>{f.setPointerCapture(e.pointerId);mv(e)};f.onpointermove=e=>{if(f.hasPointerCapture(e.pointerId))mv(e)};f.ondblclick=()=>setB(i,0);
+ f.onkeydown=e=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();e.stopPropagation();setB(i,(i?S.eq[i-1]:S.pre)+d)}}}
+$('preset').onchange=e=>{S.preset=e.target.value;if(PRE[S.preset])S.eq=PRE[S.preset].slice();eq()};const bgUI=()=>{$('bg').setAttribute('aria-pressed',S.bg);$('bg').textContent=S.bg?'Асаалттай':'Унтраалттай'};
+$('bg').onclick=()=>{S.bg=!S.bg;save();bgUI();const o=au,go=!o.paused,t=o.currentTime;
+ if(S.bg&&linked===o){const src=o.getAttribute('src');au=fresh();wire(au);o.pause();o.removeAttribute('src');o.load();if(src){au.src=src;au.defaultPlaybackRate=au.playbackRate=S.rate/100;au.addEventListener('loadedmetadata',()=>{au.currentTime=t},{once:true});if(go&&mode==='file')au.play().catch(()=>{});else el.onpause()}}
+ else if(!S.bg&&go){chain();ac.resume()}apply()};
+$('eqon').onclick=()=>{S.eqon=!S.eqon;eq()};
+
+/* skins */
+let C={};$('skins').innerHTML=SKINS.map(s=>`<button data-s="${s[0]}" aria-label="${s[1]}" title="${s[1]}"><i style="background:${s[2]}"></i></button>`).join('');
+const skin=()=>{if(S.skin==='sky')delete root.dataset.skin;else root.dataset.skin=S.skin;for(const b of $('skins').children)b.setAttribute('aria-pressed',b.dataset.s===S.skin);const g=getComputedStyle(root);C={lit:g.getPropertyValue('--lit').trim(),hot:g.getPropertyValue('--hot').trim()}};
+$('skins').onclick=e=>{const b=e.target.closest('button');if(b){S.skin=b.dataset.s;save();skin();document.querySelector('[name=theme-color]').content=SKINS.find(k=>k[0]===S.skin)[2];draw()}};
+
+/* visualizer */
+const cv=$('cv'),cx=cv.getContext('2d'),peak=new Float32Array(64);
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const draw=()=>{const r=cv.getBoundingClientRect(),dp=Math.min(2,devicePixelRatio||1),W=r.width,H=r.height;if(!W)return;
+ if(cv.width!==Math.round(W*dp)||cv.height!==Math.round(H*dp)){cv.width=Math.round(W*dp);cv.height=Math.round(H*dp)}
+ cx.setTransform(dp,0,0,dp,0,0);cx.clearRect(0,0,W,H);
+ const live=an&&!S.bg&&!el.paused,n=S.viz===2?64:Math.min(48,Math.floor(W/12)),lv=[];
+ if(live){const d=new Uint8Array(an.frequencyBinCount);an.getByteFrequencyData(d);const hzb=ac.sampleRate/2/d.length;
+  for(let i=0;i<n;i++){const a=40*(350**(i/n))/hzb,b=Math.max(a+1,40*(350**((i+1)/n))/hzb);let m=0;for(let k=Math.floor(a);k<b&&k<d.length;k++)m=Math.max(m,d[k]);lv.push(m/255)}}
+ else for(let i=0;i<n;i++)lv.push(.16+.12*Math.sin(i*.45)+.07*Math.sin(i*1.3));
+ if(S.viz===0){const w=(W-36)/n,lo=H<200,bs=lo?12:66,h=lo?H-84:H-160;for(let i=0;i<n;i++){peak[i]=live?Math.max(lv[i],peak[i]-.012):lv[i];const x=18+i*w,y=lv[i]*h;cx.fillStyle=C.lit;cx.fillRect(x,H-bs-y,w-3,y);cx.fillStyle=C.hot;cx.fillRect(x,H-bs-6-peak[i]*h,w-3,4)}}
+ else if(S.viz===1){const d=new Uint8Array(1024);if(live)an.getByteTimeDomainData(d);else for(let i=0;i<1024;i++)d[i]=128+26*Math.sin(i/55)*Math.sin(i/326);
+  for(const[c,o,l]of[[C.hot,14,3],[C.lit,0,4]]){cx.beginPath();for(let x=0;x<=W;x+=2){const y=H*.6+o+(d[Math.floor(x/W*1023)]-128)/128*H*.36;x?cx.lineTo(x,y):cx.moveTo(x,y)}cx.strokeStyle=c;cx.lineWidth=l;cx.stroke()}}
+ else{const x=W/2,y=H*.6,R=Math.min(W,H)*.16,b=(lv[2]+lv[4]+lv[6])/3;cx.lineCap='round';cx.lineWidth=5;cx.strokeStyle=C.lit;
+  for(let i=0;i<128;i++){const v=lv[i<64?i:127-i],a=i/128*2*Math.PI+Math.PI/2,q=R*1.25+b*10,z=q+4+v*R*1.35;cx.beginPath();cx.moveTo(x+Math.cos(a)*q,y+Math.sin(a)*q);cx.lineTo(x+Math.cos(a)*z,y+Math.sin(a)*z);cx.stroke()}
+  cx.fillStyle=C.hot;cx.beginPath();cx.arc(x,y,R+b*10,0,7);cx.fill()}
+};
+let raf=0,lastT=0;const loop=()=>{if(raf)return;const f=t=>{if(!calm.matches||t-lastT>400||el.paused){draw();lastT=t}raf=el.paused?0:requestAnimationFrame(f)};raf=requestAnimationFrame(f)};
+const ro=new ResizeObserver(()=>draw());ro.observe(cv);
+
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,select,[role=slider]')||(e.code==='Space'&&e.target.closest('button')))return;
+ const f={Space:()=>$('play').click(),ArrowLeft:()=>el.currentTime=Math.max(0,el.currentTime-5),ArrowRight:()=>el.currentTime=Math.min(D(),el.currentTime+5),ArrowUp:()=>{S.vol=clamp(S.vol+5,0,100);knobs();apply();save()},ArrowDown:()=>{S.vol=clamp(S.vol-5,0,100);knobs();apply();save()},KeyN:()=>step(1),KeyP:()=>step(-1)}[e.code];if(f){e.preventDefault();f()}});
+
+/* app shell */
+const tab=t=>{document.body.dataset.tab=t;for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',b.dataset.t===t);scrollTo(0,0)};
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};tab('play');bgUI();
+document.querySelector('[name=theme-color]').content=(SKINS.find(k=>k[0]===S.skin)||SKINS[0])[2];
+const app=matchMedia('(display-mode:standalone)').matches||navigator.standalone,ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);let ask=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('inst').hidden=false});addEventListener('appinstalled',()=>$('inst').hidden=true);
+if(ios&&!app)$('inst').hidden=false;
+$('inst').onclick=async()=>{if(ask){ask.prompt();await ask.userChoice;ask=null;$('inst').hidden=true}else toast('Safari-ийн Share товч, дараа нь Add to Home Screen дарна уу.')};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&!S.bg&&!au.paused&&ac.state!=='running')ac.resume()});
+if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+$('play').innerHTML=PLAY;skin();modes();knobs();eq();head();list();draw();
+(async()=>{const k=await store(o=>o.getAllKeys(),'readonly'),v=await store(o=>o.getAll(),'readonly');if(k&&v)k.forEach((id,i)=>blobs.has(id)||blobs.set(id,v[i]));if(!el.getAttribute('src')&&S.cur&&(blobs.has(S.cur)||S.cur.startsWith('demo')||song()?.src))load(S.cur);
+ const g=new URLSearchParams(location.search),sh=[g.get('url'),g.get('text'),g.get('title')].filter(Boolean).join(' ').match(/https?:\/\/\S+/);if(sh){history.replaceState(null,'',location.pathname);$('link').value=sh[0];$('lf').onsubmit()}})();
+}
+</script>
+</body>
+</html>
